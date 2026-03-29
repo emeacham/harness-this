@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LM Studio Research UI</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <header id="header">
+    <div class="header-left">
+      <button id="btn-toggle-left" class="icon-btn" title="Toggle parameters panel">⊞</button>
+      <span class="logo">◉ LM Research</span>
+      <span id="status-dot" class="status-dot disconnected" title="Connecting…"></span>
+      <span id="status-label" class="status-label">connecting…</span>
+    </div>
+    <div class="header-center">
+      <select id="model-select" disabled>
+        <option value="">Loading models…</option>
+      </select>
+    </div>
+    <div class="header-right">
+      <button id="btn-new-chat" class="icon-btn" title="New conversation">⊕ New</button>
+      <button id="btn-export" class="icon-btn" title="Export conversation">↓ Export</button>
+      <button id="btn-toggle-right" class="icon-btn" title="Toggle debug panel">⊡</button>
+    </div>
+  </header>
+
+  <main id="app">
+
+    <!-- Left: Parameters -->
+    <aside id="left-panel">
+      <div class="panel-header">Parameters</div>
+
+      <div class="param-section">
+        <label class="param-label">System Prompt</label>
+        <textarea id="system-prompt" rows="5" placeholder="You are a helpful assistant…"></textarea>
+      </div>
+
+      <div class="param-section">
+        <label class="param-label">Preset</label>
+        <div class="preset-grid">
+          <button class="preset-btn active" data-preset="default">Default</button>
+          <button class="preset-btn" data-preset="creative">Creative</button>
+          <button class="preset-btn" data-preset="precise">Precise</button>
+          <button class="preset-btn" data-preset="code">Code</button>
+        </div>
+      </div>
+
+      <div class="param-section">
+        <div class="param-row">
+          <label>Temperature</label>
+          <input type="range" id="p-temperature" min="0" max="2" step="0.01" value="0.7">
+          <input type="number" id="p-temperature-num" min="0" max="2" step="0.01" value="0.7">
+        </div>
+        <div class="param-row">
+          <label>Top P</label>
+          <input type="range" id="p-top_p" min="0" max="1" step="0.01" value="0.95">
+          <input type="number" id="p-top_p-num" min="0" max="1" step="0.01" value="0.95">
+        </div>
+        <div class="param-row">
+          <label>Top K</label>
+          <input type="range" id="p-top_k" min="0" max="200" step="1" value="40">
+          <input type="number" id="p-top_k-num" min="0" max="200" step="1" value="40">
+        </div>
+        <div class="param-row">
+          <label>Repeat Penalty</label>
+          <input type="range" id="p-repeat_penalty" min="0.5" max="2" step="0.01" value="1.1">
+          <input type="number" id="p-repeat_penalty-num" min="0.5" max="2" step="0.01" value="1.1">
+        </div>
+        <div class="param-row">
+          <label>Max Tokens</label>
+          <input type="number" id="p-max_tokens" min="-1" max="32768" step="1" value="2048" style="width:100%">
+        </div>
+        <div class="param-row">
+          <label title="Set -1 for random">Seed</label>
+          <input type="number" id="p-seed" min="-1" max="2147483647" step="1" value="-1" style="width:100%">
+        </div>
+        <div class="param-row col">
+          <label>Stop Sequences <span class="hint">(one per line)</span></label>
+          <textarea id="p-stop" rows="2" placeholder="&lt;/s&gt;&#10;###"></textarea>
+        </div>
+      </div>
+
+      <div class="param-section">
+        <div class="param-row">
+          <label>Context Window</label>
+          <span id="ctx-info" class="hint">—</span>
+        </div>
+        <div class="param-row">
+          <label>LM Studio URL</label>
+          <span id="lm-url" class="hint monospace">—</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Center: Chat -->
+    <section id="chat-panel">
+      <div id="messages"></div>
+      <div id="input-area">
+        <div id="input-toolbar">
+          <span id="live-tokens" class="hint"></span>
+          <label class="checkbox-label">
+            <input type="checkbox" id="chk-markdown" checked> Markdown
+          </label>
+        </div>
+        <div id="input-row">
+          <textarea id="user-input" rows="3" placeholder="Message… (Ctrl+Enter to send)"></textarea>
+          <div id="input-buttons">
+            <button id="btn-send" disabled>Send</button>
+            <button id="btn-stop" hidden>■ Stop</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right: Debug panel -->
+    <aside id="right-panel">
+      <div class="panel-header">
+        <div class="tab-bar">
+          <button class="tab active" data-tab="console">Console</button>
+          <button class="tab" data-tab="stats">Stats</button>
+          <button class="tab" data-tab="raw">Raw</button>
+        </div>
+        <button id="btn-clear-console" class="tiny-btn" title="Clear console">✕</button>
+      </div>
+
+      <div id="tab-console" class="tab-content active">
+        <div id="console-log"></div>
+      </div>
+
+      <div id="tab-stats" class="tab-content">
+        <div id="stats-panel">
+          <div class="stats-section">
+            <div class="stats-title">Last Generation</div>
+            <div class="stat-row"><span>Model</span><span id="st-model">—</span></div>
+            <div class="stat-row"><span>Finish reason</span><span id="st-finish">—</span></div>
+            <div class="stat-row"><span>Prompt tokens</span><span id="st-prompt-tok">—</span></div>
+            <div class="stat-row"><span>Completion tokens</span><span id="st-comp-tok">—</span></div>
+            <div class="stat-row"><span>Total tokens</span><span id="st-total-tok">—</span></div>
+            <div class="stat-row"><span>Time to first token</span><span id="st-ttft">—</span></div>
+            <div class="stat-row"><span>Total time</span><span id="st-elapsed">—</span></div>
+            <div class="stat-row highlight"><span>Tokens / sec</span><span id="st-tps">—</span></div>
+          </div>
+          <div class="stats-section">
+            <div class="stats-title">Session Totals</div>
+            <div class="stat-row"><span>Requests</span><span id="sess-reqs">0</span></div>
+            <div class="stat-row"><span>Tokens generated</span><span id="sess-tokens">0</span></div>
+            <div class="stat-row"><span>Total time</span><span id="sess-time">0s</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-raw" class="tab-content">
+        <div class="raw-tabs">
+          <button class="raw-tab active" data-raw="request">Request</button>
+          <button class="raw-tab" data-raw="response">Response</button>
+        </div>
+        <pre id="raw-request" class="raw-viewer"></pre>
+        <pre id="raw-response" class="raw-viewer" hidden></pre>
+      </div>
+    </aside>
+
+  </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
